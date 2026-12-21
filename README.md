@@ -1,15 +1,13 @@
-# CONECTA2
-Chat público en tiempo real con salas General, Amistad, Música y Juegos.
+# CONECTA2 — administración integrada y radio LOS40
+
+## Archivos
+- `server.js`: servidor Express + Socket.IO y API de administración protegida.
+- `public/index.html`: chat, botón de administración integrado, reproductor y LOS40 en directo.
+- `public/admin.html`: redirección al chat con administración integrada.
 
 ## Render
-- Build command: `npm install`
-- Start command: `npm start`
-- Health check: `/health`
+Configura la variable de entorno `ADMIN_PASSWORD` con una contraseña privada y vuelve a desplegar.
+Build command: `npm install`
+Start command: `npm start`
 
-## Administrador
-1. En Render, abre el servicio y entra en **Environment**.
-2. Añade la variable `ADMIN_PASSWORD` con una contraseña larga y exclusiva.
-3. Guarda los cambios y espera al redeploy.
-4. Abre `https://TU-DOMINIO.onrender.com/admin`.
-
-No compartas la contraseña ni la escribas en chats públicos. El panel permite ver usuarios conectados, expulsarlos y borrar mensajes recientes. Los mensajes se guardan solo en memoria y se pierden al reiniciar el servicio.
+La radio LOS40 se reproduce como stream de audio desde el navegador del visitante. Si el proveedor cambia la dirección del stream, puede dejar de funcionar; también se puede abrir la emisión desde https://los40.com/escucha-los40-en-tus-dispositivos/.

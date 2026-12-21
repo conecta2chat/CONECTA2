@@ -14,7 +14,7 @@ const messageHistory = new Map(ROOM_NAMES.map(r => [r, []]));
 app.use(express.json({limit:"10kb"}));
 app.use(express.static(PUBLIC_DIR, { index: false }));
 app.get("/", (_req,res)=>res.sendFile(path.join(PUBLIC_DIR,"index.html")));
-app.get("/admin", (_req,res)=>res.sendFile(path.join(PUBLIC_DIR,"admin.html")));
+app.get("/admin", (_req,res)=>res.redirect("/#admin"));
 app.get("/health", (_req,res)=>res.status(200).json({status:"ok",service:"CONECTA2"}));
 function isAdmin(req){ const token=(req.headers.authorization||"").replace(/^Bearer\s+/i,""); return token && adminTokens.has(token); }
 app.post("/api/admin/login",(req,res)=>{
@@ -30,7 +30,7 @@ app.get("/api/admin/users",(_req,res)=>res.json(Array.from(connectedUsers.entrie
 app.get("/api/admin/messages",(_req,res)=>res.json(ROOM_NAMES.flatMap(room=>(messageHistory.get(room)||[]).map(m=>({...m,room})))));
 app.post("/api/admin/kick",(req,res)=>{const id=String(req.body.id||"");const s=io.sockets.sockets.get(id);if(!s)return res.status(404).json({error:"Usuario no encontrado"});s.emit("system","Has sido desconectado por el administrador.");s.disconnect(true);res.json({ok:true});});
 app.post("/api/admin/delete-message",(req,res)=>{const id=String(req.body.id||"");let found=false;for(const room of ROOM_NAMES){const list=messageHistory.get(room);const index=list.findIndex(m=>m.id===id);if(index>=0){list.splice(index,1);io.to(room).emit("messageDeleted",id);found=true;break;}}if(!found)return res.status(404).json({error:"Mensaje no encontrado"});res.json({ok:true});});
-app.post("/api/admin/logout",(req,res)=>{const token=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");adminTokens.delete(token);res.json({ok:true});});
+app.post("/api/admin/logout",(req,res)=>{const token=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");adminTokens.delete(token);res.json({ok:true});});
 function usersForRoom(room){return Array.from(connectedUsers.values()).filter(u=>u.room===room).map(u=>u.name);}
 function publishUsers(room){io.to(room).emit("users",usersForRoom(room));}
 io.on("connection",socket=>{
