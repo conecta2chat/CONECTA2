@@ -1,29 +1,15 @@
-# CONECTA2 — versión nueva
-
-**Lema:** Donde las conversaciones nunca terminan.
-
-## Estructura
-- `server.js`: servidor Express y Socket.IO.
-- `package.json`: dependencias y comando de inicio.
-- `public/index.html`: página principal del chat.
-- `render.yaml`: configuración de despliegue.
+# CONECTA2
+Chat público en tiempo real con salas General, Amistad, Música y Juegos.
 
 ## Render
-Este proyecto está preparado para un servicio Web Service en Render:
-- Runtime: Node
-- Build Command: `npm install`
-- Start Command: `npm start`
-- Plan: Free, si está disponible en tu cuenta.
+- Build command: `npm install`
+- Start command: `npm start`
+- Health check: `/health`
 
-La página principal se sirve expresamente desde `public/index.html`. La ruta `/health` permite comprobar que el servidor está activo.
+## Administrador
+1. En Render, abre el servicio y entra en **Environment**.
+2. Añade la variable `ADMIN_PASSWORD` con una contraseña larga y exclusiva.
+3. Guarda los cambios y espera al redeploy.
+4. Abre `https://TU-DOMINIO.onrender.com/admin`.
 
-## Funciones
-- Chat en tiempo real.
-- Salas General, Amistad, Música y Juegos.
-- Entrada con nombre temporal, sin registro.
-- Lista de usuarios conectados por sala.
-- Selector sencillo de emojis.
-- Reproductor para enlaces directos a archivos de audio.
-
-## Limitaciones
-No guarda mensajes cuando se reinicia el servidor. No hay cuentas verificadas ni moderación avanzada. Los nombres son temporales y cualquiera puede usar el mismo nombre. El reproductor necesita una URL directa de audio compatible.
+No compartas la contraseña ni la escribas en chats públicos. El panel permite ver usuarios conectados, expulsarlos y borrar mensajes recientes. Los mensajes se guardan solo en memoria y se pierden al reiniciar el servicio.

@@ -47,6 +47,7 @@ function addMessage(data) {
   meta.textContent = data.name + " · " + new Date(data.time).toLocaleTimeString("es-ES", {hour:"2-digit", minute:"2-digit"});
   const body = document.createElement("div");
   body.textContent = data.text;
+  if (data.id) item.dataset.messageId = data.id;
   item.append(meta, body);
   messages.appendChild(item);
   messages.scrollTop = messages.scrollHeight;
@@ -66,6 +67,7 @@ socket.on("joined", (data) => {
 });
 socket.on("system", addSystem);
 socket.on("message", addMessage);
+socket.on("messageDeleted", (id) => { const el = messages.querySelector(`[data-message-id="${id}"]`); if (el) el.remove(); });
 socket.on("users", (list) => {
   byId("onlineCount").textContent = list.length;
   byId("roomCount").textContent = list.length + " conectados";
