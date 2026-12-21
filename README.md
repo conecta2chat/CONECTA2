@@ -1,14 +1,29 @@
-# CONECTA2
-**Donde las conversaciones nunca terminan.**
+# CONECTA2 — versión nueva
 
-Chat público en tiempo real con salas, entrada con nombre temporal, emojis y reproductor de audio por enlace directo.
+**Lema:** Donde las conversaciones nunca terminan.
 
-## Configuración en Render
+## Estructura
+- `server.js`: servidor Express y Socket.IO.
+- `package.json`: dependencias y comando de inicio.
+- `public/index.html`: página principal del chat.
+- `render.yaml`: configuración de despliegue.
+
+## Render
+Este proyecto está preparado para un servicio Web Service en Render:
 - Runtime: Node
 - Build Command: `npm install`
 - Start Command: `npm start`
+- Plan: Free, si está disponible en tu cuenta.
 
-La página principal está en `public/index.html`. El servidor utiliza Express y Socket.IO.
+La página principal se sirve expresamente desde `public/index.html`. La ruta `/health` permite comprobar que el servidor está activo.
 
-## Limitaciones importantes
-No incluye cuentas, moderación avanzada ni almacenamiento permanente de mensajes. Los nombres son temporales y no están verificados. El reproductor necesita un enlace directo a un archivo de audio compatible.
+## Funciones
+- Chat en tiempo real.
+- Salas General, Amistad, Música y Juegos.
+- Entrada con nombre temporal, sin registro.
+- Lista de usuarios conectados por sala.
+- Selector sencillo de emojis.
+- Reproductor para enlaces directos a archivos de audio.
+
+## Limitaciones
+No guarda mensajes cuando se reinicia el servidor. No hay cuentas verificadas ni moderación avanzada. Los nombres son temporales y cualquiera puede usar el mismo nombre. El reproductor necesita una URL directa de audio compatible.

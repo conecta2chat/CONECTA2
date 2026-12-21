@@ -4,39 +4,61 @@ const path = require("path");
 const { Server } = require("socket.io");
 
 const app = express();
-const server = http.createServer(app);
-const io = new Server(server);
+const httpServer = http.createServer(app);
+const io = new Server(httpServer);
 
-const publicDir = path.join(__dirname, "public");
-app.use(express.static(publicDir));
-app.get("/", (_req, res) => res.sendFile(path.join(publicDir, "index.html")));
-app.get("/health", (_req, res) => res.json({ ok: true }));
+const PUBLIC_DIR = path.join(__dirname, "public");
+const ROOM_NAMES = ["General", "Amistad", "Música", "Juegos"];
+const connectedUsers = new Map();
 
-const rooms = ["General", "Amistad", "Música", "Juegos"];
-const users = new Map();
+app.use(express.static(PUBLIC_DIR, { index: false }));
+app.get("/", (_req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, "index.html"));
+});
+app.get("/health", (_req, res) => {
+  res.status(200).json({ status: "ok", service: "CONECTA2" });
+});
 
-function usersIn(room) {
-  return [...users.values()].filter(user => user.room === room).map(user => user.name);
+function usersForRoom(room) {
+  return Array.from(connectedUsers.values())
+    .filter((user) => user.room === room)
+    .map((user) => user.name);
 }
 
-io.on("connection", socket => {
-  socket.on("join", data => {
-    const name = String(data?.name || "Invitado").trim().slice(0, 20) || "Invitado";
-    const room = rooms.includes(data?.room) ? data.room : "General";
-    const previous = users.get(socket.id);
-    if (previous) socket.leave(previous.room);
-    users.set(socket.id, { name, room });
+function publishUsers(room) {
+  io.to(room).emit("users", usersForRoom(room));
+}
+
+io.on("connection", (socket) => {
+  socket.on("join", (payload = {}) => {
+    const name = String(payload.name || "Invitado").trim().slice(0, 20) || "Invitado";
+    const room = ROOM_NAMES.includes(payload.room) ? payload.room : "General";
+
+    const previous = connectedUsers.get(socket.id);
+    if (previous) {
+      socket.leave(previous.room);
+      connectedUsers.delete(socket.id);
+      io.to(previous.room).emit("system", `${previous.name} ha salido de la sala.`);
+      publishUsers(previous.room);
+    }
+
+    connectedUsers.set(socket.id, { name, room });
+    socket.data.name = name;
+    socket.data.room = room;
     socket.join(room);
-    socket.emit("joined", { name, room });
+
+    socket.emit("joined", { name, room, rooms: ROOM_NAMES });
     io.to(room).emit("system", `${name} ha entrado en la sala.`);
-    io.to(room).emit("users", usersIn(room));
+    publishUsers(room);
   });
 
-  socket.on("message", value => {
-    const user = users.get(socket.id);
+  socket.on("message", (value) => {
+    const user = connectedUsers.get(socket.id);
     if (!user) return;
+
     const text = String(value || "").trim().slice(0, 500);
     if (!text) return;
+
     io.to(user.room).emit("message", {
       name: user.name,
       text,
@@ -44,28 +66,33 @@ io.on("connection", socket => {
     });
   });
 
-  socket.on("changeRoom", room => {
-    const user = users.get(socket.id);
-    if (!user || !rooms.includes(room) || user.room === room) return;
+  socket.on("changeRoom", (requestedRoom) => {
+    const user = connectedUsers.get(socket.id);
+    if (!user || !ROOM_NAMES.includes(requestedRoom) || user.room === requestedRoom) return;
+
     const oldRoom = user.room;
     socket.leave(oldRoom);
     io.to(oldRoom).emit("system", `${user.name} ha salido de la sala.`);
-    io.to(oldRoom).emit("users", usersIn(oldRoom));
-    user.room = room;
-    socket.join(room);
-    socket.emit("roomChanged", room);
-    io.to(room).emit("system", `${user.name} ha entrado en la sala.`);
-    io.to(room).emit("users", usersIn(room));
+    user.room = requestedRoom;
+    socket.data.room = requestedRoom;
+    socket.join(requestedRoom);
+
+    socket.emit("roomChanged", requestedRoom);
+    io.to(requestedRoom).emit("system", `${user.name} ha entrado en la sala.`);
+    publishUsers(oldRoom);
+    publishUsers(requestedRoom);
   });
 
   socket.on("disconnect", () => {
-    const user = users.get(socket.id);
+    const user = connectedUsers.get(socket.id);
     if (!user) return;
-    users.delete(socket.id);
+    connectedUsers.delete(socket.id);
     io.to(user.room).emit("system", `${user.name} se ha desconectado.`);
-    io.to(user.room).emit("users", usersIn(user.room));
+    publishUsers(user.room);
   });
 });
 
-const port = process.env.PORT || 3000;
-server.listen(port, "0.0.0.0", () => console.log(`CONECTA2 activo en puerto ${port}`));
+const PORT = Number(process.env.PORT) || 3000;
+httpServer.listen(PORT, "0.0.0.0", () => {
+  console.log(`CONECTA2 escuchando en el puerto ${PORT}`);
+});
