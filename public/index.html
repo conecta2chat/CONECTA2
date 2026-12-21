@@ -129,14 +129,31 @@ byId("emojiSearch").addEventListener("input",renderEmojiGrid);
 byId("emojiBtn").addEventListener("click",()=>{emojiPicker.classList.toggle("open");if(emojiPicker.classList.contains("open")){renderEmojiGrid();byId("emojiSearch").focus();}});
 document.addEventListener("click",event=>{if(!emojiPicker.contains(event.target)&&event.target!==byId("emojiBtn"))emojiPicker.classList.remove("open");});
 // Reproductor y lista local de canciones (cada visitante controla su propia reproducción).
-const playlist = [{url:"https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3",name:"LOS40 en directo"}];
+const playlist = [{url:"https://20103.live.streamtheworld.com/LOS40_SC",fallback:"https://playerservices.streamtheworld.com/api/livestream-redirect/Los40.mp3",name:"LOS40 en directo"}];
 let trackIndex = -1;
 function renderPlaylist(){
   const list=byId("playlist"); list.replaceChildren();
   if(!playlist.length){list.textContent="Tu lista está vacía.";return;}
   playlist.forEach((track,i)=>{const row=document.createElement("div");row.className="track";const name=document.createElement("span");name.textContent=(i===trackIndex?"▶ ":"")+(i+1)+". "+track.name;const play=document.createElement("button");play.textContent="Reproducir";play.type="button";play.onclick=()=>playTrack(i);row.append(name,play);list.append(row);});
 }
-function playTrack(i){if(!playlist.length)return;trackIndex=(i+playlist.length)%playlist.length;const track=playlist[trackIndex];const audio=byId("audio");audio.src=track.url;audio.play().then(()=>{byId("musicStatus").textContent="🔊 Reproduciendo: "+track.name;byId("musicPlay").textContent="Ⅱ Pausar";renderPlaylist();}).catch(()=>{byId("musicStatus").textContent="No se pudo reproducir LOS40. Prueba de nuevo o escucha desde los40.com.";});}
+async function playTrack(i){
+  if(!playlist.length)return;
+  trackIndex=(i+playlist.length)%playlist.length;
+  const track=playlist[trackIndex],audio=byId("audio");
+  byId("musicStatus").textContent="Conectando con LOS40…";
+  byId("musicPlay").textContent="Ⅱ Pausar";
+  const sources=[track.url,track.fallback].filter(Boolean);
+  for(let n=0;n<sources.length;n++){
+    try{
+      audio.pause();audio.removeAttribute("src");audio.load();audio.src=sources[n];audio.load();
+      await audio.play();
+      byId("musicStatus").textContent="🔊 LOS40 está sonando en directo.";
+      byId("musicPlay").textContent="Ⅱ Pausar";renderPlaylist();return;
+    }catch(err){
+      if(n===sources.length-1){byId("musicStatus").textContent="No se pudo conectar con LOS40. Comprueba la conexión o prueba desde los40.com.";byId("musicPlay").textContent="▶ Reproducir";}
+    }
+  }
+}
 byId("los40Btn").addEventListener("click",()=>playTrack(0));
 // Intento de reproducción automática al entrar. El navegador puede bloquear el sonido;
 // si lo hace, se reintenta con la primera interacción del visitante en la página.
@@ -156,8 +173,8 @@ function startRadio(){
 }
 renderPlaylist();
 startRadio();
-document.addEventListener("pointerdown",startRadio,{once:true});
-document.addEventListener("keydown",startRadio,{once:true});
+document.addEventListener("pointerdown",()=>{if(!radioStarted)startRadio();},{once:true});
+document.addEventListener("keydown",()=>{if(!radioStarted)startRadio();},{once:true});
 byId("musicBtn").addEventListener("click",()=>{const url=byId("musicUrl").value.trim();if(!url)return;try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))throw Error();}catch(_){byId("musicStatus").textContent="Introduce un enlace web válido.";return;}const name=decodeURIComponent(url.split("/").pop().split("?")[0]||"Canción");playlist.push({url,name:name.slice(0,55)});byId("musicUrl").value="";renderPlaylist();if(trackIndex<0)playTrack(0);});
 byId("musicPlay").addEventListener("click",()=>{const audio=byId("audio");if(!audio.src){if(playlist.length)playTrack(0);return;}if(audio.paused){audio.play().then(()=>byId("musicPlay").textContent="Ⅱ Pausar").catch(()=>{});}else{audio.pause();byId("musicPlay").textContent="▶ Reproducir";}});
 byId("musicPrev").addEventListener("click",()=>playTrack(trackIndex-1));byId("musicNext").addEventListener("click",()=>playTrack(trackIndex+1));byId("audio").addEventListener("ended",()=>{if(playlist.length>1)playTrack(trackIndex+1);else byId("musicPlay").textContent="▶ Reproducir";});
