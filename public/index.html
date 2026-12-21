@@ -113,7 +113,7 @@ byId("emojiBtn").addEventListener("click", () => {
   byId("messageInput").focus();
 });
 // Reproductor y lista local de canciones (cada visitante controla su propia reproducción).
-const playlist = [];
+const playlist = [{url:"https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3",name:"LOS40 en directo"}];
 let trackIndex = -1;
 function renderPlaylist(){
   const list=byId("playlist"); list.replaceChildren();
@@ -121,16 +121,30 @@ function renderPlaylist(){
   playlist.forEach((track,i)=>{const row=document.createElement("div");row.className="track";const name=document.createElement("span");name.textContent=(i===trackIndex?"▶ ":"")+(i+1)+". "+track.name;const play=document.createElement("button");play.textContent="Reproducir";play.type="button";play.onclick=()=>playTrack(i);row.append(name,play);list.append(row);});
 }
 function playTrack(i){if(!playlist.length)return;trackIndex=(i+playlist.length)%playlist.length;const track=playlist[trackIndex];const audio=byId("audio");audio.src=track.url;audio.play().then(()=>{byId("musicStatus").textContent="🔊 Reproduciendo: "+track.name;byId("musicPlay").textContent="Ⅱ Pausar";renderPlaylist();}).catch(()=>{byId("musicStatus").textContent="No se pudo reproducir LOS40. Prueba de nuevo o escucha desde los40.com.";});}
-byId("los40Btn").addEventListener("click",()=>{
-  const los40Url="https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3";
-  const existing=playlist.findIndex(t=>t.name==="LOS40 en directo");
-  if(existing>=0){playTrack(existing);return;}
-  playlist.unshift({url:los40Url,name:"LOS40 en directo"});
-  trackIndex=-1;renderPlaylist();playTrack(0);
-});
+byId("los40Btn").addEventListener("click",()=>playTrack(0));
+// Intento de reproducción automática al entrar. El navegador puede bloquear el sonido;
+// si lo hace, se reintenta con la primera interacción del visitante en la página.
+let radioStarted = false;
+function startRadio(){
+  if(radioStarted) return;
+  const audio=byId("audio");
+  if(!audio.src) audio.src=playlist[0].url;
+  audio.play().then(()=>{
+    radioStarted=true; trackIndex=0;
+    byId("musicStatus").textContent="🔊 LOS40 está sonando en directo.";
+    byId("musicPlay").textContent="Ⅱ Pausar";
+    renderPlaylist();
+  }).catch(()=>{
+    byId("musicStatus").textContent="📻 LOS40 está lista. Pulsa una vez en la página o en ACTIVAR LOS40 para escuchar.";
+  });
+}
+renderPlaylist();
+startRadio();
+document.addEventListener("pointerdown",startRadio,{once:true});
+document.addEventListener("keydown",startRadio,{once:true});
 byId("musicBtn").addEventListener("click",()=>{const url=byId("musicUrl").value.trim();if(!url)return;try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))throw Error();}catch(_){byId("musicStatus").textContent="Introduce un enlace web válido.";return;}const name=decodeURIComponent(url.split("/").pop().split("?")[0]||"Canción");playlist.push({url,name:name.slice(0,55)});byId("musicUrl").value="";renderPlaylist();if(trackIndex<0)playTrack(0);});
 byId("musicPlay").addEventListener("click",()=>{const audio=byId("audio");if(!audio.src){if(playlist.length)playTrack(0);return;}if(audio.paused){audio.play().then(()=>byId("musicPlay").textContent="Ⅱ Pausar").catch(()=>{});}else{audio.pause();byId("musicPlay").textContent="▶ Reproducir";}});
-byId("musicPrev").addEventListener("click",()=>playTrack(trackIndex-1));byId("musicNext").addEventListener("click",()=>playTrack(trackIndex+1));byId("audio").addEventListener("ended",()=>{if(playlist.length>1)playTrack(trackIndex+1);else byId("musicPlay").textContent="▶ Reproducir";});renderPlaylist();
+byId("musicPrev").addEventListener("click",()=>playTrack(trackIndex-1));byId("musicNext").addEventListener("click",()=>playTrack(trackIndex+1));byId("audio").addEventListener("ended",()=>{if(playlist.length>1)playTrack(trackIndex+1);else byId("musicPlay").textContent="▶ Reproducir";});
 
 // Administración integrada en el propio chat.
 let adminToken="";
